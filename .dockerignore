@@ -1,0 +1,10 @@
+.git
+.github
+.gitignore
+README.md
+build.sh
+compose*.yml
+data
+ftp-data
+renovate.json
+smoke-test.sh

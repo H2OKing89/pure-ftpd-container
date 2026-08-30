@@ -1,0 +1,18 @@
+services:
+  pure-ftpd:
+    build:
+      context: .
+    image: local/pure-ftpd:1.0.54-alpine3.22
+    restart: unless-stopped
+    ports:
+      - "2100:2100"
+      - "30000-30009:30000-30009"
+    environment:
+      PASSIVE_IP: "${PASSIVE_IP:?Set PASSIVE_IP to the public IP address or hostname}"
+      TLS_MODE: "3"
+      MIN_UID: "100"
+      MAX_CLIENTS: "5"
+      MAX_CLIENTS_PER_IP: "5"
+    volumes:
+      - ./data:/data
+      - ./ftp-data:/home/ftpuser

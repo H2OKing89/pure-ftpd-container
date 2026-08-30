@@ -76,6 +76,9 @@ VOLUME ["/data"]
 WORKDIR /data
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD nc -z 127.0.0.1 "${FTP_PORT}" || exit 1
+    CMD port_hex="$(printf '%04X' "${FTP_PORT}")"; \
+        awk -v port=":${port_hex}" \
+        '$2 ~ port "$" && $4 == "0A" { found = 1 } END { exit !found }' \
+        /proc/net/tcp
 
 ENTRYPOINT ["/usr/local/bin/pure-ftpd-entrypoint"]

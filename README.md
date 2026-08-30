@@ -135,6 +135,45 @@ docker compose --file compose.example.yml up --detach --build
 The example expects the certificate and password file under `./data` and
 mounts `./ftp-data` as the `ftpuser` home directory.
 
+## Unraid
+
+The repository includes a DockerMan template at `unraid/pure-ftpd.xml`. Before
+applying it, open the Unraid terminal and create the persistent directories,
+TLS certificate, and initial virtual user:
+
+```sh
+CONFIG_DIR=/mnt/user/appdata/pure-ftpd
+FTP_DIR=/mnt/user/pure-ftpd
+mkdir -p "${CONFIG_DIR}" "${FTP_DIR}"
+
+openssl req -x509 -nodes -newkey rsa:3072 -sha256 -days 365 \
+  -subj "/CN=ftp.example.com" \
+  -keyout "${CONFIG_DIR}/pureftpd.key" \
+  -out "${CONFIG_DIR}/pureftpd.crt"
+cat "${CONFIG_DIR}/pureftpd.key" "${CONFIG_DIR}/pureftpd.crt" \
+  > "${CONFIG_DIR}/pureftpd.pem"
+rm "${CONFIG_DIR}/pureftpd.key" "${CONFIG_DIR}/pureftpd.crt"
+chmod 0600 "${CONFIG_DIR}/pureftpd.pem"
+
+FTP_UID="$(stat -c %u "${FTP_DIR}")"
+FTP_GID="$(stat -c %g "${FTP_DIR}")"
+docker run --rm -it \
+  --volume "${CONFIG_DIR}:/data" \
+  --entrypoint pure-pw \
+  ghcr.io/h2oking89/pure-ftpd-container:latest \
+  useradd ftpuser -f /data/pureftpd.passwd \
+  -u "${FTP_UID}" -g "${FTP_GID}" -d /home/ftpuser
+```
+
+Replace the certificate name and template `PASSIVE_IP` with the address used
+by FTP clients. The template maps `/mnt/user/pure-ftpd` to `/home/ftpuser` and
+sets `MIN_UID=99` for Unraid's standard `nobody:users` ownership. If different
+host paths or user IDs are used, update those template values together.
+
+DockerMan saves an installed container's private template under
+`/boot/config/plugins/dockerMan/templates-user`. Those files include local
+paths, addresses, and networks and should not be committed as public templates.
+
 ## Configuration
 
 | Variable | Default | Meaning |
@@ -195,3 +234,14 @@ namespace. For example, `v1.0.54-alpine3.22` publishes both
 `1.0.54-alpine3.22` and `latest`. Published images include BuildKit provenance
 and an SBOM. Configure the resulting GHCR package visibility in the repository
 or organization settings if it should be publicly pullable.
+
+To publish the Unraid template in Community Applications:
+
+1. Publish a version tag and verify that the GHCR `latest` image is public.
+2. Keep `unraid/pure-ftpd.xml` available from the `main` branch.
+3. Enable two-factor authentication on the GitHub account that owns the image
+  and template repository.
+4. Submit the template repository through the Community Applications maintainer
+  form linked from the Unraid application policies.
+5. After review, check **Apps > Statistics > Template Errors** if the listing
+  does not appear.

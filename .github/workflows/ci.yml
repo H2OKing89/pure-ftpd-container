@@ -34,5 +34,8 @@ jobs:
           PASSIVE_IP: 127.0.0.1
         run: docker compose --file compose.example.yml config --quiet
 
+      - name: Validate Unraid template
+        run: python3 -c 'import xml.etree.ElementTree as ET; ET.parse("unraid/pure-ftpd.xml")'
+
       - name: Run FTPS integration test
         run: ./smoke-test.sh

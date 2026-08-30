@@ -13,7 +13,7 @@
   <Category>Network:FTP Tools:Utilities Status:Stable</Category>
   <WebUI/>
   <TemplateURL>https://raw.githubusercontent.com/H2OKing89/pure-ftpd-container/main/unraid/pure-ftpd.xml</TemplateURL>
-  <Icon>https://github.com/H2OKing89.png</Icon>
+  <Icon>https://raw.githubusercontent.com/A75G/docker-templates/master/templates/icons/pure-ftpd.png</Icon>
   <ExtraParams>--restart unless-stopped --stop-timeout 30</ExtraParams>
   <PostArgs/>
   <Config Name="FTP control port" Target="2100" Default="2100" Mode="tcp" Description="FTP control port published by Unraid" Type="Port" Display="always" Required="true" Mask="false">2100</Config>

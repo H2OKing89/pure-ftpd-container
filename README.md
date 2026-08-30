@@ -61,28 +61,12 @@ The `/data` mount contains:
 | --- | --- |
 | `pureftpd.passwd` | Canonical PureDB user records; back this up |
 | `pureftpd.pdb` | Generated database; rebuilt atomically at every start |
-| `pureftpd.pem` | TLS private key and certificate in one PEM file |
+| `pureftpd.pem` | Optional TLS private key and certificate in one PEM file |
 
 The container refuses to start when `pureftpd.passwd` is empty, or when TLS is
 enabled and `pureftpd.pem` is missing or invalid.
 
 ## Initial setup
-
-Create the configuration directory and a certificate. Keep the temporary key
-and certificate out of source control:
-
-```sh
-CONFIG_DIR=./data
-mkdir -p "${CONFIG_DIR}"
-openssl req -x509 -nodes -newkey rsa:3072 -sha256 -days 365 \
-  -subj "/CN=ftp.example.com" \
-  -keyout "${CONFIG_DIR}/pureftpd.key" \
-  -out "${CONFIG_DIR}/pureftpd.crt"
-cat "${CONFIG_DIR}/pureftpd.key" "${CONFIG_DIR}/pureftpd.crt" \
-  > "${CONFIG_DIR}/pureftpd.pem"
-rm "${CONFIG_DIR}/pureftpd.key" "${CONFIG_DIR}/pureftpd.crt"
-chmod 0600 "${CONFIG_DIR}/pureftpd.pem"
-```
 
 Create the first virtual user before starting the service. Match its UID and
 GID to the owner of the host directory that will store FTP files:
@@ -103,6 +87,29 @@ The `-d` form chroots the account to its home and is recommended. To add or
 change users later, run `pure-pw` in the same way against
 `/data/pureftpd.passwd`, then restart the service so the database is rebuilt.
 
+## Optional TLS
+
+TLS is disabled by default. Without TLS, FTP credentials and file contents are
+sent in cleartext, so the default is appropriate only on a trusted network.
+To enable explicit TLS, create a combined private key and certificate file.
+Keep the temporary key and certificate out of source control:
+
+```sh
+CONFIG_DIR="${CONFIG_DIR:-./data}"
+mkdir -p "${CONFIG_DIR}"
+openssl req -x509 -nodes -newkey rsa:3072 -sha256 -days 365 \
+  -subj "/CN=ftp.example.com" \
+  -keyout "${CONFIG_DIR}/pureftpd.key" \
+  -out "${CONFIG_DIR}/pureftpd.crt"
+cat "${CONFIG_DIR}/pureftpd.key" "${CONFIG_DIR}/pureftpd.crt" \
+  > "${CONFIG_DIR}/pureftpd.pem"
+rm "${CONFIG_DIR}/pureftpd.key" "${CONFIG_DIR}/pureftpd.crt"
+chmod 0600 "${CONFIG_DIR}/pureftpd.pem"
+```
+
+Then set `TLS_MODE=3` to require encrypted control and data connections, or use
+mode `1` or `2` for the compatibility behaviors described below.
+
 ## Run
 
 Set `PASSIVE_IP` to the public IP address or DNS name clients use to reach the
@@ -115,7 +122,7 @@ docker run --detach \
   --publish 2100:2100 \
   --publish 30000-30009:30000-30009 \
   --env PASSIVE_IP=ftp.example.com \
-  --env TLS_MODE=3 \
+  --env TLS_MODE=0 \
   --volume "$(pwd)/data:/data" \
   --volume "$(pwd)/ftp-data:/home/ftpuser" \
   local/pure-ftpd:1.0.54-alpine3.22
@@ -132,28 +139,20 @@ export PASSIVE_IP=ftp.example.com
 docker compose --file compose.example.yml up --detach --build
 ```
 
-The example expects the certificate and password file under `./data` and
-mounts `./ftp-data` as the `ftpuser` home directory.
+The example expects the password file under `./data` and mounts `./ftp-data`
+as the `ftpuser` home directory. A certificate is required only when
+`TLS_MODE` is not `0`.
 
 ## Unraid
 
 The repository includes a DockerMan template at `unraid/pure-ftpd.xml`. Before
 applying it, open the Unraid terminal and create the persistent directories,
-TLS certificate, and initial virtual user:
+and initial virtual user:
 
 ```sh
 CONFIG_DIR=/mnt/user/appdata/pure-ftpd
 FTP_DIR=/mnt/user/pure-ftpd
 mkdir -p "${CONFIG_DIR}" "${FTP_DIR}"
-
-openssl req -x509 -nodes -newkey rsa:3072 -sha256 -days 365 \
-  -subj "/CN=ftp.example.com" \
-  -keyout "${CONFIG_DIR}/pureftpd.key" \
-  -out "${CONFIG_DIR}/pureftpd.crt"
-cat "${CONFIG_DIR}/pureftpd.key" "${CONFIG_DIR}/pureftpd.crt" \
-  > "${CONFIG_DIR}/pureftpd.pem"
-rm "${CONFIG_DIR}/pureftpd.key" "${CONFIG_DIR}/pureftpd.crt"
-chmod 0600 "${CONFIG_DIR}/pureftpd.pem"
 
 FTP_UID="$(stat -c %u "${FTP_DIR}")"
 FTP_GID="$(stat -c %g "${FTP_DIR}")"
@@ -165,10 +164,12 @@ docker run --rm -it \
   -u "${FTP_UID}" -g "${FTP_GID}" -d /home/ftpuser
 ```
 
-Replace the certificate name and template `PASSIVE_IP` with the address used
-by FTP clients. The template maps `/mnt/user/pure-ftpd` to `/home/ftpuser` and
-sets `MIN_UID=99` for Unraid's standard `nobody:users` ownership. If different
-host paths or user IDs are used, update those template values together.
+Set template `PASSIVE_IP` to the address used by FTP clients. The template maps
+`/mnt/user/pure-ftpd` to `/home/ftpuser` and sets `MIN_UID=99` for Unraid's
+standard `nobody:users` ownership. If different host paths or user IDs are
+used, update those template values together. To enable TLS, use the optional
+TLS instructions above with `CONFIG_DIR=/mnt/user/appdata/pure-ftpd`, then
+change the template's TLS mode.
 
 DockerMan saves an installed container's private template under
 `/boot/config/plugins/dockerMan/templates-user`. Those files include local
@@ -181,7 +182,7 @@ paths, addresses, and networks and should not be committed as public templates.
 | `FTP_PORT` | `2100` | FTP control port inside the container |
 | `PASSIVE_PORT_RANGE` | `30000:30009` | Inclusive passive data port range |
 | `PASSIVE_IP` | unset | Public address advertised to clients behind NAT |
-| `TLS_MODE` | `1` | `0` off, `1` optional TLS, `2` TLS login required, `3` encrypted control and data required |
+| `TLS_MODE` | `0` | `0` off, `1` optional TLS, `2` TLS login required, `3` encrypted control and data required |
 | `MIN_UID` | `100` | Reject virtual users with a UID below this value |
 | `MAX_CLIENTS` | `5` | Maximum simultaneous clients |
 | `MAX_CLIENTS_PER_IP` | `5` | Maximum simultaneous clients per source IP |
@@ -189,8 +190,8 @@ paths, addresses, and networks and should not be committed as public templates.
 | `PURE_DBFILE` | `/data/pureftpd.pdb` | Generated PureDB database |
 | `PURE_CERTFILE` | `/data/pureftpd.pem` | Combined TLS private key and certificate |
 
-`TLS_MODE=3` is recommended when the client supports encrypted data channels.
-The default remains `1` for compatibility, but it permits cleartext FTP.
+`TLS_MODE=3` is recommended for connections outside a trusted network. The
+default is `0` for clients that do not support TLS.
 All authenticated users are chrooted by the server, including records that
 were created without the `pure-pw -d` option.
 

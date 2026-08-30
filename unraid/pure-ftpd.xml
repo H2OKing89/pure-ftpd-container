@@ -9,7 +9,7 @@
   <Support>https://github.com/H2OKing89/pure-ftpd-container/issues</Support>
   <Project>https://github.com/H2OKing89/pure-ftpd-container</Project>
   <ReadMe>https://github.com/H2OKing89/pure-ftpd-container#unraid</ReadMe>
-  <Overview>Minimal independently maintained Pure-FTPd server with PureDB authentication and explicit TLS. [br]Before first start, create the password and certificate files using the Unraid instructions linked above. The container intentionally refuses to start until they exist.[/br]</Overview>
+  <Overview>Minimal independently maintained Pure-FTPd server with PureDB authentication and optional explicit TLS. [br]Before first start, create the password file using the Unraid instructions linked above. TLS is disabled by default; enable it for connections outside a trusted network.[/br]</Overview>
   <Category>Network:FTP Tools:Utilities Status:Stable</Category>
   <WebUI/>
   <TemplateURL>https://raw.githubusercontent.com/H2OKing89/pure-ftpd-container/main/unraid/pure-ftpd.xml</TemplateURL>
@@ -18,10 +18,10 @@
   <PostArgs/>
   <Config Name="FTP control port" Target="2100" Default="2100" Mode="tcp" Description="FTP control port published by Unraid" Type="Port" Display="always" Required="true" Mask="false">2100</Config>
   <Config Name="Passive port range" Target="30000-30009" Default="30000-30009" Mode="tcp" Description="Inclusive passive data port range; router and firewall rules must match" Type="Port" Display="always" Required="true" Mask="false">30000-30009</Config>
-  <Config Name="Configuration" Target="/data" Default="/mnt/user/appdata/pure-ftpd/" Mode="rw" Description="PureDB password database and TLS certificate" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/pure-ftpd/</Config>
+  <Config Name="Configuration" Target="/data" Default="/mnt/user/appdata/pure-ftpd/" Mode="rw" Description="PureDB password database and optional TLS certificate" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/pure-ftpd/</Config>
   <Config Name="FTP data" Target="/home/ftpuser" Default="/mnt/user/pure-ftpd/" Mode="rw" Description="Files available to the default virtual user" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/pure-ftpd/</Config>
   <Config Name="Advertised address" Target="PASSIVE_IP" Default="" Mode="" Description="Public IP address or DNS name advertised to passive FTP clients" Type="Variable" Display="always" Required="true" Mask="false"></Config>
-  <Config Name="TLS mode" Target="TLS_MODE" Default="3" Mode="" Description="0 disables TLS; 1 makes TLS optional; 2 requires TLS login; 3 requires encrypted control and data" Type="Variable" Display="always" Required="true" Mask="false">3</Config>
+  <Config Name="TLS mode" Target="TLS_MODE" Default="0" Mode="" Description="0 disables TLS; 1 makes TLS optional; 2 requires TLS login; 3 requires encrypted control and data" Type="Variable" Display="always" Required="true" Mask="false">0</Config>
   <Config Name="Minimum UID" Target="MIN_UID" Default="99" Mode="" Description="Minimum virtual-user UID; 99 is the standard Unraid nobody account" Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
   <Config Name="Maximum clients" Target="MAX_CLIENTS" Default="5" Mode="" Description="Maximum simultaneous clients" Type="Variable" Display="advanced" Required="false" Mask="false">5</Config>
   <Config Name="Maximum clients per IP" Target="MAX_CLIENTS_PER_IP" Default="5" Mode="" Description="Maximum simultaneous clients from one source IP" Type="Variable" Display="advanced" Required="false" Mask="false">5</Config>

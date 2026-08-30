@@ -43,6 +43,25 @@ docker run --rm -i \
         -u 1000 -g 1000 -d /home/smoke \
     <<< $'smoke-test-password\nsmoke-test-password'
 
+docker run --detach \
+    --name "${container_name}" \
+    --volume "${data_dir}:/data" \
+    "${IMAGE_TAG}" >/dev/null
+
+tls_disabled_ready=0
+for _attempt in {1..20}; do
+    if docker exec "${container_name}" nc -z 127.0.0.1 2100; then
+        tls_disabled_ready=1
+        break
+    fi
+done
+
+if [[ "${tls_disabled_ready}" != "1" ]]; then
+    docker logs "${container_name}" >&2
+    exit 1
+fi
+docker rm --force "${container_name}" >/dev/null
+
 docker run --rm \
     --volume "${data_dir}:/data" \
     --entrypoint /bin/sh \

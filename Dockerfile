@@ -66,7 +66,7 @@ RUN chmod 0755 /usr/local/bin/pure-ftpd-entrypoint
 
 ENV FTP_PORT=2100 \
     PASSIVE_PORT_RANGE=30000:30009 \
-    TLS_MODE=1 \
+    TLS_MODE=0 \
     PURE_PASSWDFILE=/data/pureftpd.passwd \
     PURE_DBFILE=/data/pureftpd.pdb \
     PURE_CERTFILE=/data/pureftpd.pem

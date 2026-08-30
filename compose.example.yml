@@ -9,7 +9,7 @@ services:
       - "30000-30009:30000-30009"
     environment:
       PASSIVE_IP: "${PASSIVE_IP:?Set PASSIVE_IP to the public IP address or hostname}"
-      TLS_MODE: "3"
+      TLS_MODE: "0"
       MIN_UID: "100"
       MAX_CLIENTS: "5"
       MAX_CLIENTS_PER_IP: "5"
